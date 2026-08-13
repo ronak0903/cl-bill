@@ -1,0 +1,18 @@
+{
+  "name": "client-billing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manual client billing tracker with frontend and backend in one repo.",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node backend/server.js",
+    "vercel-build": "echo \"Static frontend and serverless API ready\""
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "pg": "^8.16.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

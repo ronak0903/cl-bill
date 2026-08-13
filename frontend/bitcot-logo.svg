@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" role="img" aria-labelledby="title desc">
+  <title id="title">bitcot</title>
+  <desc id="desc">bitcot AI, Apps, and Automation</desc>
+  <rect width="360" height="150" fill="#ffffff" />
+  <g font-family="Inter, Arial, Helvetica, sans-serif">
+    <text x="68" y="88" font-size="66" font-weight="400" letter-spacing="3">
+      <tspan fill="#101828">bit</tspan><tspan fill="#13aee2">cot</tspan>
+    </text>
+    <circle cx="143" cy="37" r="5.5" fill="#13aee2" />
+    <text x="74" y="119" fill="#101828" font-size="22" font-weight="800" letter-spacing="0">AI, Apps, &amp; Automation</text>
+  </g>
+</svg>

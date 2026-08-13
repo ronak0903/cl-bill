@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Client Billing Tracker</title>
+    <link rel="icon" href="bitcot-logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-logo" aria-label="Bitcot">
+            <img src="bitcot-logo.svg" alt="Bitcot" />
+          </div>
+          <div class="brand-copy">
+            <h1>Billing Console</h1>
+            <p id="brandSubtitle">Monthly cloud and third-party cost tracker</p>
+          </div>
+        </div>
+
+        <div class="panel compact provider-panel">
+          <label for="providerSelect">Provider</label>
+          <select id="providerSelect">
+            <option value="all">All providers</option>
+            <option value="aws">AWS</option>
+            <option value="gcp">GCP</option>
+            <option value="azure">Azure</option>
+            <option value="hetzner">Bitcot Hetzner Cloud</option>
+          </select>
+        </div>
+
+        <nav class="tabs" aria-label="Billing views">
+          <button class="tab is-active" data-view="overview" type="button">Overview</button>
+          <button class="tab" data-view="services" type="button">Projects</button>
+          <button class="tab" data-view="comparison" type="button">Comparison</button>
+          <button class="tab" data-view="costAgent" type="button">Cost agent</button>
+          <button class="tab" data-view="thirdParty" type="button">Third-party</button>
+        </nav>
+
+        <div id="projectPanel" class="panel compact">
+          <label for="clientSelect">Project / account</label>
+          <div class="inline-control">
+            <select id="clientSelect"></select>
+            <button id="addClientBtn" class="icon-btn" type="button" title="Add project">+</button>
+          </div>
+          <button id="removeProjectBtn" class="muted-action" type="button">Remove selected project</button>
+          <details id="awsAccountFields" class="settings-dropdown">
+            <summary>AWS import &amp; budget settings</summary>
+            <div class="settings-dropdown-body">
+              <label id="linkedAccountLabel" class="stacked-field" for="awsAccountInput">AWS linked account ID</label>
+              <input id="awsAccountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Required for payer/main role imports" />
+              <label id="roleArnLabel" class="stacked-field" for="awsRoleArnInput">AWS role ARN</label>
+              <input id="awsRoleArnInput" type="text" autocomplete="off" placeholder="arn:aws:iam::123456789012:role/..." />
+              <label class="stacked-field" for="dailyBudgetInput">Daily alert budget</label>
+              <div class="money-input budget-input">
+                <span>$</span>
+                <input id="dailyBudgetInput" type="number" min="0" step="1" placeholder="0 = off" />
+              </div>
+              <label class="stacked-field" for="monthlyBudgetInput">Monthly alert budget</label>
+              <div class="money-input budget-input">
+                <span>$</span>
+                <input id="monthlyBudgetInput" type="number" min="0" step="1" placeholder="0 = off" />
+              </div>
+            </div>
+          </details>
+          <details id="azureAccountFields" class="settings-dropdown">
+            <summary>Azure import settings</summary>
+            <div class="settings-dropdown-body">
+              <label class="stacked-field" for="azureScopeInput">Azure billing scope</label>
+              <input id="azureScopeInput" type="text" autocomplete="off" placeholder="subscriptions/... or providers/Microsoft.Billing/..." />
+              <label class="stacked-field" for="azureTenantIdInput">Azure tenant ID</label>
+              <input id="azureTenantIdInput" type="text" autocomplete="off" placeholder="Directory (tenant) ID" />
+              <label class="stacked-field" for="azureClientIdInput">Azure client ID</label>
+              <input id="azureClientIdInput" type="text" autocomplete="off" placeholder="Application (client) ID" />
+              <label class="stacked-field" for="azureClientSecretInput">Azure client secret</label>
+              <input id="azureClientSecretInput" type="password" autocomplete="off" placeholder="Client secret value" />
+            </div>
+          </details>
+          <details id="gcpAccountFields" class="settings-dropdown">
+            <summary>GCP import settings</summary>
+            <div class="settings-dropdown-body">
+              <label class="stacked-field" for="gcpBillingProjectIdInput">GCP billing project ID</label>
+              <input id="gcpBillingProjectIdInput" type="text" autocomplete="off" placeholder="Project that runs the BigQuery job" />
+              <label class="stacked-field" for="gcpCostTableInput">GCP cost export table</label>
+              <input id="gcpCostTableInput" type="text" autocomplete="off" placeholder="project.dataset.gcp_billing_export_v1_XXXXXX" />
+              <label class="stacked-field" for="gcpProjectFilterInput">GCP project filter (optional)</label>
+              <input id="gcpProjectFilterInput" type="text" autocomplete="off" placeholder="Leave blank to include the whole billing account" />
+              <label class="stacked-field" for="gcpServiceAccountJsonInput">GCP service account JSON</label>
+              <textarea id="gcpServiceAccountJsonInput" rows="4" autocomplete="off" placeholder="Paste the full downloaded service account key JSON"></textarea>
+            </div>
+          </details>
+          <p id="providerNote" class="provider-note" hidden></p>
+        </div>
+
+        <div id="thresholdPanel" class="panel compact">
+          <label for="yearSelect">Billing year</label>
+          <select id="yearSelect"></select>
+        </div>
+
+        <div id="comparisonThresholdPanel" class="panel compact">
+          <label for="thresholdInput">Comparison alert threshold</label>
+          <div class="money-input">
+            <span>$</span>
+            <input id="thresholdInput" type="number" min="0" step="1" />
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Automated billing & cost tracker</p>
+            <h2 id="viewTitle">Project Billing</h2>
+          </div>
+          <div class="actions">
+            <button id="addProjectBtn" type="button">Add project</button>
+            <button id="importAwsBtn" type="button">Import AWS costs</button>
+            <button id="hetznerUploadBtn" type="button" hidden>Upload Hetzner CSV</button>
+            <input id="hetznerCsvFileInput" type="file" accept=".csv,text/csv" hidden />
+            <button id="runAwsAuditBtn" type="button">Run Cost Agent</button>
+            <button id="autoReasonsBtn" type="button">Fill missing reasons</button>
+            <label id="exportProjectField" class="action-field">
+              Project
+              <select id="exportProjectSelect"></select>
+            </label>
+            <button id="exportCsvBtn" class="secondary-action" type="button">Download workbook</button>
+          </div>
+        </header>
+
+        <section id="insightStrip" class="insight-strip" aria-live="polite"></section>
+
+        <section id="overviewView" class="view is-active">
+          <div id="overviewBoard" class="finops-overview" aria-live="polite"></div>
+        </section>
+
+        <section id="servicesView" class="view">
+          <div class="toolbar">
+            <div>
+              <h3 id="servicesHeading">AWS Project Billing</h3>
+              <p id="servicesHelpText">Review all projects by selected-month cost, then expand a project for service details.</p>
+            </div>
+            <div class="month-picker">
+              <label for="currentMonthSelect">Current month</label>
+              <select id="currentMonthSelect"></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="servicesTable"></table>
+          </div>
+        </section>
+
+        <section id="comparisonView" class="view">
+          <div class="toolbar">
+            <div>
+              <h3 id="comparisonHeading">Cost Change Review</h3>
+              <p id="comparisonHelpText">Compare an older billing period with a newer one and review what changed.</p>
+            </div>
+            <div class="compare-controls">
+              <label>
+                Older month
+                <select id="compareFromSelect"></select>
+              </label>
+              <label>
+                Newer month
+                <select id="compareToSelect"></select>
+              </label>
+            </div>
+          </div>
+          <div class="date-compare-controls">
+            <div class="period-card">
+              <div>
+                <strong>Older billing period</strong>
+                <span>The baseline cost range is selected automatically.</span>
+              </div>
+              <p id="compareFromRangeText" class="period-range"></p>
+            </div>
+            <div class="period-card">
+              <div>
+                <strong>Newer billing period</strong>
+                <span>The comparison cost range is selected automatically.</span>
+              </div>
+              <p id="compareToRangeText" class="period-range"></p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="comparisonTable"></table>
+          </div>
+        </section>
+
+        <section id="costAgentView" class="view">
+          <div class="toolbar">
+            <div>
+              <h3 id="costAgentHeading">Cost Reduction Action Plan</h3>
+              <p id="costAgentHelpText">Refresh live AWS evidence and assign the recommended cost-saving actions.</p>
+            </div>
+            <div class="month-picker">
+              <label for="costAgentMonthSelect">Review month</label>
+              <select id="costAgentMonthSelect"></select>
+            </div>
+          </div>
+          <div id="costAgentBoard" class="agent-board" aria-live="polite"></div>
+        </section>
+
+        <section id="thirdPartyView" class="view">
+          <div class="toolbar">
+            <div>
+              <h3>Third-party Billing</h3>
+              <p>Track account-level totals and monthly paid/unpaid status for Azure, GCP, Twilio, and other vendors.</p>
+            </div>
+            <div class="vendor-controls">
+              <label>
+                Billing month
+                <select id="thirdPartyMonthSelect"></select>
+              </label>
+              <label>
+                Vendor
+                <select id="vendorSelect"></select>
+              </label>
+              <button id="addVendorBtn" type="button">Add vendor</button>
+              <button id="addVendorAccountBtn" type="button">Add account detail</button>
+              <button id="checkLiveBillingBtn" type="button">Check provider status</button>
+              <button id="downloadLiveBillingBtn" class="secondary-action" type="button">Download status CSV</button>
+            </div>
+          </div>
+          <div id="liveBillingStatus" class="live-billing-status" aria-live="polite"></div>
+          <div id="thirdPartyPaymentSummary" class="payment-summary" aria-live="polite"></div>
+          <div class="table-wrap">
+            <table id="thirdPartyTable"></table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <dialog id="entryDialog">
+      <form method="dialog" class="dialog-card">
+        <h3 id="dialogTitle">Add item</h3>
+        <label>
+          Name
+          <input id="dialogNameInput" type="text" required />
+        </label>
+        <menu>
+          <button value="cancel" type="submit" formnovalidate>Cancel</button>
+          <button id="dialogSaveBtn" value="save" type="submit">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
